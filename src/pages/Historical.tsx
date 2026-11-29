@@ -272,8 +272,8 @@ export default function Historical() {
               trend={stats.current.yoyRevenue !== null ? { value: Number(stats.current.yoyRevenue.toFixed(1)), label: `vs ${stats.prev?.year ?? 'last year'}` } : undefined}
             />
             <KPICard
-              title="Record year"
-              value={`${stats.record.year} · ${formatCurrency(stats.record.revenue)}`}
+              title={`Record year (${stats.record.year})`}
+              value={formatCurrency(stats.record.revenue)}
               subtitle={isCurrent(stats.record.year)
                 ? `${stats.current.year} is the best ${monthName} on record`
                 : `${stats.current.year} is ${formatCurrency(stats.record.revenue - stats.current.revenue)} below the record`}
