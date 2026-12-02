@@ -148,6 +148,11 @@ export default function Historical() {
   const monthName = monthNum
     ? new Date(2000, monthNum - 1).toLocaleDateString('en-ZA', { month: 'long' })
     : '';
+  const now = new Date();
+  const inProgress = monthNum === now.getMonth() + 1 && Number(selectedYear) === now.getFullYear();
+  const daysCounted = now.getDate() - 1;
+  const daysInSelMonth = monthNum ? new Date(Number(selectedYear), monthNum, 0).getDate() : 0;
+  const partialNote = `${monthName} in progress: ${daysCounted} of ${daysInSelMonth} days counted, so no comparison yet`;
 
   const { data: historicalData = [] } = useQuery<YearData[]>({
     queryKey: historicalQueryKey(monthNum),
@@ -163,6 +168,9 @@ export default function Historical() {
       const prev = asc[i - 1];
       const revpar = Number(((d.avgRate * d.occupancy) / 100).toFixed(2));
       const prevRevpar = prev ? (prev.avgRate * prev.occupancy) / 100 : undefined;
+      if (inProgress && d.year === selectedYear) {
+        return { ...d, revpar, yoyRevenue: null, yoyOccPts: null, yoyAdr: null, yoyRevpar: null };
+      }
       return {
         ...d,
         revpar,
@@ -172,7 +180,7 @@ export default function Historical() {
         yoyRevpar: pctChange(revpar, prevRevpar),
       };
     });
-  }, [historicalData]);
+  }, [historicalData, inProgress, selectedYear]);
 
   const stats = useMemo(() => {
     if (enriched.length === 0) return null;
@@ -265,7 +273,7 @@ export default function Historical() {
             <KPICard
               title={`Revenue vs ${stats.prev ? stats.prev.year : 'last year'}`}
               value={formatCurrency(stats.current.revenue)}
-              subtitle={stats.prev
+              subtitle={inProgress && isCurrent(stats.current.year) ? partialNote : stats.prev
                 ? `${stats.current.revenue >= stats.prev.revenue ? '+' : ''}${formatCurrency(stats.current.revenue - stats.prev.revenue)} vs ${formatCurrency(stats.prev.revenue)} in ${stats.prev.year}`
                 : `No ${monthName} data for the prior year`}
               icon={stats.current.yoyRevenue !== null && stats.current.yoyRevenue < 0 ? <TrendingDown className="w-5 h-5" /> : <TrendingUp className="w-5 h-5" />}
@@ -274,7 +282,7 @@ export default function Historical() {
             <KPICard
               title={`Record year (${stats.record.year})`}
               value={formatCurrency(stats.record.revenue)}
-              subtitle={isCurrent(stats.record.year)
+              subtitle={inProgress && isCurrent(stats.current.year) ? partialNote : isCurrent(stats.record.year)
                 ? `${stats.current.year} is the best ${monthName} on record`
                 : `${stats.current.year} is ${formatCurrency(stats.record.revenue - stats.current.revenue)} below the record`}
               icon={<Trophy className="w-5 h-5" />}
@@ -282,7 +290,7 @@ export default function Historical() {
             <KPICard
               title={`${stats.benchYears}-year average`}
               value={formatCurrency(stats.bench.revenue)}
-              subtitle={`Occupancy ${formatPercent(stats.bench.occupancy)} · ${stats.current.year} is ${stats.current.revenue >= stats.bench.revenue ? 'above' : 'below'} average`}
+              subtitle={inProgress && isCurrent(stats.current.year) ? `Occupancy ${formatPercent(stats.bench.occupancy)} · ${partialNote}` : `Occupancy ${formatPercent(stats.bench.occupancy)} · ${stats.current.year} is ${stats.current.revenue >= stats.bench.revenue ? 'above' : 'below'} average`}
               icon={<Target className="w-5 h-5" />}
             />
             <KPICard
