@@ -162,6 +162,42 @@
   }
 }
 
+/* Shared data-table treatment, including saved reports and their editor.
+   Calendar grids retain their own presentation. */
+table:not(.rdp-table):not([role="grid"]) {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid hsl(var(--chart-grid));
+  font-variant-numeric: tabular-nums;
+}
+
+table:not(.rdp-table):not([role="grid"]) :is(th, td) {
+  border: 1px solid hsl(var(--chart-grid));
+  padding: 0.75rem 1rem;
+  vertical-align: top;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+table:not(.rdp-table):not([role="grid"]) th {
+  background: hsl(var(--sidebar-background));
+  color: hsl(var(--sidebar-foreground));
+  font-weight: 600;
+  border-bottom: 2px solid hsl(var(--accent));
+}
+
+table:not(.rdp-table):not([role="grid"]) tbody tr:nth-child(even) td {
+  background: hsl(var(--muted) / 0.4);
+}
+
+table:not(.rdp-table):not([role="grid"]) :is(th, td) p {
+  margin: 0;
+}
+
+table:not(.rdp-table):not([role="grid"]) th strong {
+  color: inherit;
+}
+
 /* Route-level View Transitions (Chromium/Edge/Safari 18+) */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root) {
