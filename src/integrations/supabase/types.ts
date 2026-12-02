@@ -24,6 +24,7 @@ export type Database = {
           total_rooms_sold: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           average_rate?: number | null
           created_at?: string
@@ -52,6 +53,7 @@ export type Database = {
           setting_value: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -77,6 +79,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -107,6 +110,7 @@ export type Database = {
           rooms_sold: number
           source: string
         }
+        ComputedFields: never
         Insert: {
           average_rate?: number | null
           created_at?: string
@@ -147,6 +151,7 @@ export type Database = {
           status: string | null
           uploaded_at: string
         }
+        ComputedFields: never
         Insert: {
           filename: string
           id?: string
@@ -174,6 +179,7 @@ export type Database = {
           status: string
           template_name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message?: string | null
@@ -206,6 +212,7 @@ export type Database = {
           transactional_email_ttl_minutes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           auth_email_ttl_minutes?: number
           batch_size?: number
@@ -234,6 +241,7 @@ export type Database = {
           token: string
           used_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -256,6 +264,7 @@ export type Database = {
           id: string
           ip_address: string
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           id?: string
@@ -279,6 +288,7 @@ export type Database = {
           updated_at: string
           year: number
         }
+        ComputedFields: never
         Insert: {
           content?: string
           created_at?: string
@@ -314,6 +324,7 @@ export type Database = {
           target_revenue: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           available_rooms?: number
           breakeven_occupancy?: number | null
@@ -349,6 +360,7 @@ export type Database = {
           revenue: number
           year: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -376,6 +388,7 @@ export type Database = {
           total_rooms: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           breakeven_rate?: number | null
           created_at?: string
@@ -402,6 +415,7 @@ export type Database = {
           metadata: Json | null
           reason: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -420,64 +434,65 @@ export type Database = {
       }
       website_analytics_reports: {
         Row: {
-          bookings_by_country: Json
+          bookings_by_country: NonNullable<Json>
           created_at: string
-          daily_revenue: Json
-          daily_traffic: Json
-          device_mix: Json
+          daily_revenue: NonNullable<Json>
+          daily_traffic: NonNullable<Json>
+          device_mix: NonNullable<Json>
           executive_summary: string | null
           generated_on: string
           id: string
-          insights: Json
+          insights: NonNullable<Json>
           month: string
           promotions_note: string | null
-          revenue_by_payment: Json
-          revenue_by_room_type: Json
-          summary: Json
-          top_pages: Json
-          traffic_sources: Json
+          revenue_by_payment: NonNullable<Json>
+          revenue_by_room_type: NonNullable<Json>
+          summary: NonNullable<Json>
+          top_pages: NonNullable<Json>
+          traffic_sources: NonNullable<Json>
           updated_at: string
-          visitor_countries: Json
+          visitor_countries: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
-          bookings_by_country?: Json
+          bookings_by_country?: NonNullable<Json>
           created_at?: string
-          daily_revenue?: Json
-          daily_traffic?: Json
-          device_mix?: Json
+          daily_revenue?: NonNullable<Json>
+          daily_traffic?: NonNullable<Json>
+          device_mix?: NonNullable<Json>
           executive_summary?: string | null
           generated_on: string
           id?: string
-          insights?: Json
+          insights?: NonNullable<Json>
           month: string
           promotions_note?: string | null
-          revenue_by_payment?: Json
-          revenue_by_room_type?: Json
-          summary?: Json
-          top_pages?: Json
-          traffic_sources?: Json
+          revenue_by_payment?: NonNullable<Json>
+          revenue_by_room_type?: NonNullable<Json>
+          summary?: NonNullable<Json>
+          top_pages?: NonNullable<Json>
+          traffic_sources?: NonNullable<Json>
           updated_at?: string
-          visitor_countries?: Json
+          visitor_countries?: NonNullable<Json>
         }
         Update: {
-          bookings_by_country?: Json
+          bookings_by_country?: NonNullable<Json>
           created_at?: string
-          daily_revenue?: Json
-          daily_traffic?: Json
-          device_mix?: Json
+          daily_revenue?: NonNullable<Json>
+          daily_traffic?: NonNullable<Json>
+          device_mix?: NonNullable<Json>
           executive_summary?: string | null
           generated_on?: string
           id?: string
-          insights?: Json
+          insights?: NonNullable<Json>
           month?: string
           promotions_note?: string | null
-          revenue_by_payment?: Json
-          revenue_by_room_type?: Json
-          summary?: Json
-          top_pages?: Json
-          traffic_sources?: Json
+          revenue_by_payment?: NonNullable<Json>
+          revenue_by_room_type?: NonNullable<Json>
+          summary?: NonNullable<Json>
+          top_pages?: NonNullable<Json>
+          traffic_sources?: NonNullable<Json>
           updated_at?: string
-          visitor_countries?: Json
+          visitor_countries?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -490,7 +505,10 @@ export type Database = {
         Args: { message_id: number; queue_name: string }
         Returns: boolean
       }
-      email_queue_dispatch: { Args: never; Returns: undefined }
+      email_queue_dispatch: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       enqueue_email: {
         Args: { payload: Json; queue_name: string }
         Returns: number
