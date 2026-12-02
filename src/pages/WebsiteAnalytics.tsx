@@ -45,7 +45,8 @@ const COUNTRY_NAMES: Record<string, string> = {
   GB: 'United Kingdom', MZ: 'Mozambique', NL: 'Netherlands', NA: 'Namibia',
   ZM: 'Zambia', DE: 'Germany', BG: 'Bulgaria', ZW: 'Zimbabwe', GH: 'Ghana',
   BR: 'Brazil', RU: 'Russia', HK: 'Hong Kong', SG: 'Singapore', SE: 'Sweden',
-  IE: 'Ireland', CA: 'Canada', Unknown: 'Unknown',
+  IE: 'Ireland', CA: 'Canada', CO: 'Colombia', EC: 'Ecuador', AR: 'Argentina',
+  VN: 'Vietnam', VE: 'Venezuela', MX: 'Mexico', Unknown: 'Unknown',
 };
 
 const monthLabel = (iso: string) =>
