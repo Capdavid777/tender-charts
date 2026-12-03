@@ -182,8 +182,24 @@ table:not(.rdp-table):not([role="grid"]) :is(th, td) {
 table:not(.rdp-table):not([role="grid"]) th {
   background: hsl(var(--sidebar-background));
   color: hsl(var(--sidebar-foreground));
+  vertical-align: middle;
   font-weight: 600;
   border-bottom: 2px solid hsl(var(--accent));
+}
+
+/* Header controls and report formatting must not inherit page-surface colors. */
+table:not(.rdp-table):not([role="grid"]) th :is(button, a, div, span, p, strong, em, svg) {
+  color: inherit;
+}
+
+table:not(.rdp-table):not([role="grid"]) th svg {
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
+table:not(.rdp-table):not([role="grid"]) th[aria-sort="ascending"] svg,
+table:not(.rdp-table):not([role="grid"]) th[aria-sort="descending"] svg {
+  opacity: 1;
 }
 
 table:not(.rdp-table):not([role="grid"]) tbody tr:nth-child(even) td {

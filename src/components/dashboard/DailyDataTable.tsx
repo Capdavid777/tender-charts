@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
 import { formatCurrency, formatPercent } from '@/lib/format';
 import { CalendarDays, ArrowUp, ArrowDown, ChevronsUpDown } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -83,8 +84,7 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
 
   const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 
-  const surfaceBg = variant === 'forecast' ? 'bg-[hsl(var(--card))]' : 'bg-card';
-  const stickyHead = cn('sticky top-0 z-20 backdrop-blur supports-[backdrop-filter]:bg-card/95', surfaceBg);
+  const stickyHead = 'sticky top-0 z-20 bg-sidebar text-sidebar-foreground';
   const stickyFoot = 'sticky bottom-0 z-20 bg-secondary border-t-2 border-border';
 
 
@@ -92,22 +92,21 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
     const active = sortKey === colKey;
     const Icon = active ? (sortDir === 'asc' ? ArrowUp : ArrowDown) : ChevronsUpDown;
     return (
-      <TableHead className={cn(stickyHead, 'p-0')}>
-        <button
+      <TableHead className={cn(stickyHead, align === 'right' ? 'text-right' : 'text-left')}
+        aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+        <Button
           type="button"
+          variant="tableHeader"
           onClick={() => toggleSort(colKey)}
           aria-label={`Sort by ${label}`}
-          aria-sort={active ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}
           className={cn(
-            'w-full h-12 px-4 flex items-center gap-1.5 text-sm font-medium transition-colors hover:text-foreground',
-            active ? 'text-foreground' : 'text-muted-foreground',
+            'w-full h-auto min-h-6 p-0 rounded-none whitespace-normal gap-1.5 text-sm font-semibold text-left',
             align === 'right' ? 'justify-end' : 'justify-start'
           )}
         >
-          {align === 'right' && <Icon className={cn('w-3.5 h-3.5', !active && 'opacity-40')} />}
-          {label}
-          {align === 'left' && <Icon className={cn('w-3.5 h-3.5', !active && 'opacity-40')} />}
-        </button>
+          <span>{label}</span>
+          <Icon aria-hidden="true" className="w-3.5 h-3.5" />
+        </Button>
       </TableHead>
     );
   };
@@ -277,7 +276,7 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
                 <SortHead label="ADR" colKey="average_rate" />
 
                 {dailyTarget > 0 && (
-                  <TableHead className={cn(stickyHead, 'text-center min-w-[180px]')}>Daily Target Progress</TableHead>
+                  <TableHead className={cn(stickyHead, 'text-left min-w-[180px]')}>Daily Target Progress</TableHead>
                 )}
               </TableRow>
             </TableHeader>
