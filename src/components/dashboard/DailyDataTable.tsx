@@ -85,7 +85,7 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
   const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 
   const stickyHead = 'sticky top-0 z-20 bg-sidebar text-sidebar-foreground';
-  const stickyFoot = 'sticky bottom-0 z-20 bg-secondary border-t-2 border-border';
+  const tableFoot = 'bg-secondary border-t-2 border-border';
 
 
   const SortHead = ({ label, colKey, align = 'right' }: { label: string; colKey: SortKey; align?: 'left' | 'right' }) => {
@@ -346,18 +346,18 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
                   </TableRow>
                 );
               })}
-              {/* Summary row — pinned to the bottom of the scroll area */}
+              {/* Summary row — sits naturally at the end of the table */}
               <TableRow className="font-semibold hover:bg-transparent">
-                <TableCell className={stickyFoot}>Total / Avg</TableCell>
-                <TableCell className={cn(stickyFoot, 'text-right')}>{formatCurrency(totalRevenue)}</TableCell>
-                <TableCell className={cn(stickyFoot, 'text-right')}>{totalRoomsSold}</TableCell>
-                <TableCell className={cn(stickyFoot, 'text-right')}>
+                <TableCell className={tableFoot}>Total / Avg</TableCell>
+                <TableCell className={cn(tableFoot, 'text-right')}>{formatCurrency(totalRevenue)}</TableCell>
+                <TableCell className={cn(tableFoot, 'text-right')}>{totalRoomsSold}</TableCell>
+                <TableCell className={cn(tableFoot, 'text-right')}>
                   {avgOccupancy > 0 ? formatPercent(avgOccupancy * 100) : '—'}
                 </TableCell>
-                <TableCell className={cn(stickyFoot, 'text-right')}>
+                <TableCell className={cn(tableFoot, 'text-right')}>
                   {avgRate > 0 ? formatCurrency(Math.round(avgRate)) : '—'}
                 </TableCell>
-                {dailyTarget > 0 && <TableCell className={stickyFoot} />}
+                {dailyTarget > 0 && <TableCell className={tableFoot} />}
               </TableRow>
 
             </TableBody>
