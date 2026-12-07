@@ -278,7 +278,7 @@ Deno.serve(async (req) => {
       await recordSync(supabase, { status: "failed", message: e.message });
     } catch { /* ignore */ }
     return new Response(
-      JSON.stringify({ error: e.message, stack: e.stack?.split("\n").slice(0, 5) }),
+      JSON.stringify({ error: "Sync failed. Please try again later." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
