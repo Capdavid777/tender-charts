@@ -12,6 +12,7 @@ export const routeLoaders = {
   '/website-analytics': () => import('@/pages/WebsiteAnalytics'),
   '/upload': () => import('@/pages/Upload'),
   '/changelog': () => import('@/pages/Changelog'),
+  '/executive-pack': () => import('@/pages/ExecutivePack'),
 } as const;
 
 export type RoutePath = keyof typeof routeLoaders;

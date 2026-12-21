@@ -7,7 +7,7 @@ import DashboardLayout from '@/components/layout/DashboardLayout';
 import KPICard from '@/components/dashboard/KPICard';
 import AlertBanner from '@/components/dashboard/AlertBanner';
 import RevenueChart from '@/components/dashboard/RevenueChart';
-import { DollarSign, Percent, TrendingUp, Target, TrendingUpDown, AlertTriangle, RefreshCw, CalendarX, Inbox, LineChart } from 'lucide-react';
+import { DollarSign, Percent, TrendingUp, Target, TrendingUpDown, AlertTriangle, RefreshCw, CalendarX, Inbox, LineChart, FileDown } from 'lucide-react';
 import EmptyState from '@/components/EmptyState';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
@@ -28,6 +28,10 @@ import { ChartSkeleton, TableSkeleton, FilterBarSkeleton, KPICardSkeleton } from
 import LazySection from '@/components/dashboard/LazySection';
 import { Card, CardContent } from '@/components/ui/card';
 import { perfRegistry, useMemoTracked } from '@/lib/perf';
+import TargetsManager from '@/components/dashboard/TargetsManager';
+import OutOfServiceImpact from '@/components/dashboard/OutOfServiceImpact';
+import { outOfServiceImpact } from '@/lib/outOfService';
+import { daysInMonthOf } from '@/lib/monthSummary';
 
 const PERF_SCOPE = 'Dashboard';
 
@@ -53,6 +57,7 @@ interface MonthlyTarget {
   breakeven_rate: number;
   breakeven_occupancy: number;
   room_cost_per_occupied: number;
+  out_of_service_nights: number;
 }
 
 function formatMonthLabel(key: string): string {
@@ -62,9 +67,9 @@ function formatMonthLabel(key: string): string {
   return new Date(year, month - 1, 1).toLocaleDateString('en-ZA', { month: 'long', year: 'numeric' });
 }
 
-const otherIncomeQueryKey = (month: string | null) => ['dashboard', 'otherIncome', month || 'none'] as const;
+export const otherIncomeQueryKey = (month: string | null) => ['dashboard', 'otherIncome', month || 'none'] as const;
 
-async function fetchOtherIncome(selectedMonth: string | null): Promise<OtherIncomeItem[]> {
+export async function fetchOtherIncome(selectedMonth: string | null): Promise<OtherIncomeItem[]> {
   if (!selectedMonth) return [];
   const [year, month] = selectedMonth.split('-').map(Number);
   const { data, error } = await supabase
@@ -76,10 +81,10 @@ async function fetchOtherIncome(selectedMonth: string | null): Promise<OtherInco
   if (error) throw error;
   return (data as OtherIncomeItem[]) || [];
 }
-const DASHBOARD_CORE_KEY = ['dashboard', 'core'] as const;
-const CORE_STALE_TIME = 1000 * 60 * 5;
+export const DASHBOARD_CORE_KEY = ['dashboard', 'core'] as const;
+export const CORE_STALE_TIME = 1000 * 60 * 5;
 
-async function fetchDashboardCore() {
+export async function fetchDashboardCore() {
   const [uploadsRes, revenueRes, roomTypesRes, targetsRes] = await Promise.all([
     supabase.from('data_uploads').select('uploaded_at').order('uploaded_at', { ascending: false }).limit(1),
     supabase.from('daily_revenue').select('date, revenue, rooms_sold, average_rate, occupancy').is('room_type_id', null).order('date', { ascending: true }),
@@ -112,6 +117,7 @@ async function fetchDashboardCore() {
       breakeven_rate: Number((t as any).breakeven_rate || 0),
       breakeven_occupancy: Number((t as any).breakeven_occupancy || 0),
       room_cost_per_occupied: Number((t as any).room_cost_per_occupied || 0),
+      out_of_service_nights: Number((t as any).out_of_service_nights || 0),
     };
   });
 
@@ -215,7 +221,7 @@ export default function Dashboard() {
 
   // Get target for selected month
   const currentTarget = useMemoTracked(() => {
-    return monthlyTargets[selectedMonth] || { target_revenue: 0, target_occupancy: 80, available_rooms: totalRooms, breakeven_rate: 0, breakeven_occupancy: 0, room_cost_per_occupied: 0 };
+    return monthlyTargets[selectedMonth] || { target_revenue: 0, target_occupancy: 80, available_rooms: totalRooms, breakeven_rate: 0, breakeven_occupancy: 0, room_cost_per_occupied: 0, out_of_service_nights: 0 };
   }, [monthlyTargets, selectedMonth, totalRooms], PERF_SCOPE, 'currentTarget');
 
   const targetOccupancy = (currentTarget.target_occupancy || 0.80) * 100;
@@ -435,6 +441,21 @@ export default function Dashboard() {
     return list;
   }, [revenueProgress, variance, occupancy, targetOccupancy], PERF_SCOPE, 'alerts');
 
+  // Out-of-service impact for the month, counted over the completed days only.
+  const oosNights = currentTarget.out_of_service_nights || 0;
+  const monthDays = daysInMonthOf(selectedMonth);
+  const actualDaysCounted = actualFilteredData.filter(d => (d.occupancy ?? 0) > 0 || (d.rooms_sold ?? 0) > 0).length;
+  const actualRoomsSold = actualFilteredData.reduce((sum, d) => sum + (d.rooms_sold || 0), 0);
+  const oosImpact = outOfServiceImpact({
+    availableRooms,
+    daysInMonth: monthDays,
+    daysCounted: actualDaysCounted,
+    oosNights,
+    roomsSold: actualRoomsSold,
+    targetAdr: breakevenAdr,
+    targetOccupancy: currentTarget.target_occupancy || 0,
+  });
+
   const visibleAlerts = useMemoTracked(
     () => alerts.filter(a => !dismissedAlerts.includes(a.id)),
     [alerts, dismissedAlerts],
@@ -458,7 +479,18 @@ export default function Dashboard() {
               <h2 className="text-2xl font-bold text-foreground">Dashboard Overview</h2>
               <p className="text-muted-foreground">Monitor our performance at a glance</p>
             </div>
-            <MonthSelector onPrefetchMonth={prefetchMonth} />
+            <div className="flex items-center gap-2 flex-wrap">
+              <MonthSelector onPrefetchMonth={prefetchMonth} />
+              <Button asChild variant="outline" className="gap-2">
+                <Link to="/executive-pack">
+                  <FileDown className="w-4 h-4" />
+                  Executive Pack
+                </Link>
+              </Button>
+              {isAdmin && (
+                <TargetsManager targets={monthlyTargets} month={selectedMonth} fallbackRooms={availableRooms} />
+              )}
+            </div>
           </div>
         )}
 
@@ -689,6 +721,17 @@ export default function Dashboard() {
 
 
 
+            {/* Out-of-service rooms and what they cost */}
+            {actualDaysCounted > 0 && (
+              <OutOfServiceImpact
+                oosNights={oosNights}
+                roomsSold={actualRoomsSold}
+                impact={oosImpact}
+                inProgress={actualDaysCounted < monthDays}
+                isAdmin={isAdmin}
+              />
+            )}
+
             {/* Month-End Projection Summary — deferred until near viewport */}
             <LazySection
               estimatedHeight={320}
@@ -715,7 +758,7 @@ export default function Dashboard() {
               fallback={<TableSkeleton rows={8} columns={5} titleWidth="w-40" />}
             >
               {actualFilteredData.length > 0 ? (
-                <DailyDataTable data={actualFilteredData} dailyTarget={dailyData[0]?.target || 0} title="Daily Breakdown" />
+                <DailyDataTable data={actualFilteredData} dailyTarget={dailyData[0]?.target || 0} title="Daily Breakdown" roomCost={currentTarget.room_cost_per_occupied} exportName={`daily-breakdown-${selectedMonth}`} />
               ) : (
                 <EmptyState
                   icon={<CalendarX className="w-6 h-6" />}
@@ -732,7 +775,7 @@ export default function Dashboard() {
               fallback={<TableSkeleton rows={6} columns={5} titleWidth="w-28" />}
             >
               {forecastFilteredData.length > 0 ? (
-                <DailyDataTable data={forecastFilteredData} dailyTarget={dailyData[0]?.target || 0} title="Forecast" icon={<TrendingUpDown className="w-5 h-5 text-primary" />} variant="forecast" />
+                <DailyDataTable data={forecastFilteredData} dailyTarget={dailyData[0]?.target || 0} title="Forecast" icon={<TrendingUpDown className="w-5 h-5 text-primary" />} variant="forecast" roomCost={currentTarget.room_cost_per_occupied} exportName={`forecast-${selectedMonth}`} />
               ) : (
                 <EmptyState
                   icon={<TrendingUpDown className="w-6 h-6" />}

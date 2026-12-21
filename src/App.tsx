@@ -34,6 +34,7 @@ const Upload = lazy(() => routeLoaders["/upload"]());
 const Analysis = lazy(() => routeLoaders["/analysis"]());
 const WebsiteAnalytics = lazy(() => routeLoaders["/website-analytics"]());
 const Changelog = lazy(() => routeLoaders["/changelog"]());
+const ExecutivePack = lazy(() => routeLoaders["/executive-pack"]());
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function withSuspense(node: React.ReactNode, fallback: React.ReactNode) {
@@ -158,6 +159,11 @@ const App = () => (
                 <Route path="/website-analytics" element={
                   <ProtectedRoute>
                     {withSuspense(<WebsiteAnalytics key="website-analytics" />, <WebsiteAnalyticsSkeleton />)}
+                  </ProtectedRoute>
+                } />
+                <Route path="/executive-pack" element={
+                  <ProtectedRoute>
+                    {withSuspense(<ExecutivePack key="executive-pack" />, <AnalysisSkeleton />)}
                   </ProtectedRoute>
                 } />
                 <Route path="/changelog" element={

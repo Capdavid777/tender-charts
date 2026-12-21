@@ -9,17 +9,18 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { FileText, Edit3, Save, X, Calendar } from 'lucide-react';
+import { FileText, Edit3, Save, X, Calendar, FileDown } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import RichTextEditor from '@/components/analysis/RichTextEditor';
 import { toast } from 'sonner';
 import DOMPurify from 'dompurify';
 
 const MONTH_NAMES = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-const analysisQueryKey = (month: string) => ['monthly-analysis', month] as const;
-const ANALYSIS_STALE_TIME = 1000 * 60 * 5;
+export const analysisQueryKey = (month: string) => ['monthly-analysis', month] as const;
+export const ANALYSIS_STALE_TIME = 1000 * 60 * 5;
 
-async function fetchMonthlyAnalysis(monthKey: string) {
+export async function fetchMonthlyAnalysis(monthKey: string) {
   const [year, month] = monthKey.split('-').map(Number);
   const { data, error } = await supabase
     .from('monthly_analyses')
@@ -96,8 +97,16 @@ export default function Analysis() {
             <h2 className="text-2xl font-bold text-foreground">Monthly Analysis</h2>
             <p className="text-muted-foreground">Performance review and strategic insights</p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <MonthSelector />
+            {!editing && (
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <Link to="/executive-pack">
+                  <FileDown className="w-4 h-4" />
+                  Executive Pack
+                </Link>
+              </Button>
+            )}
             {!editing && isAdmin && (
               <Button onClick={startEditing} variant="outline" size="sm" className="gap-2">
                 <Edit3 className="w-4 h-4" />

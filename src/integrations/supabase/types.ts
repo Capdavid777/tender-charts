@@ -319,6 +319,7 @@ export type Database = {
           created_at: string
           id: string
           month: number
+          out_of_service_nights: number
           room_cost_per_occupied: number | null
           target_occupancy: number | null
           target_revenue: number
@@ -332,6 +333,7 @@ export type Database = {
           created_at?: string
           id?: string
           month: number
+          out_of_service_nights?: number
           room_cost_per_occupied?: number | null
           target_occupancy?: number | null
           target_revenue?: number
@@ -344,6 +346,7 @@ export type Database = {
           created_at?: string
           id?: string
           month?: number
+          out_of_service_nights?: number
           room_cost_per_occupied?: number | null
           target_occupancy?: number | null
           target_revenue?: number

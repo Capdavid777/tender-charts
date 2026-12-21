@@ -3,9 +3,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
 import { formatCurrency, formatPercent } from '@/lib/format';
-import { CalendarDays, ArrowUp, ArrowDown, ChevronsUpDown } from 'lucide-react';
+import { CalendarDays, ArrowUp, ArrowDown, ChevronsUpDown, AlertTriangle, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
+import { isBelowCostFloor } from '@/lib/rateHealth';
+import { toCsv, downloadCsv } from '@/lib/csv';
 
 
 
@@ -23,12 +25,16 @@ interface DailyDataTableProps {
   title?: string;
   icon?: React.ReactNode;
   variant?: 'default' | 'forecast';
+  /** Cost of servicing an occupied room; days with a lower rate are flagged. */
+  roomCost?: number;
+  /** File name (without extension) for the CSV export. */
+  exportName?: string;
 }
 
 type SortKey = 'date' | 'revenue' | 'rooms_sold' | 'occupancy' | 'average_rate';
 type SortDir = 'asc' | 'desc';
 
-export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily Breakdown', icon, variant = 'default' }: DailyDataTableProps) {
+export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily Breakdown', icon, variant = 'default', roomCost = 0, exportName = 'daily-breakdown' }: DailyDataTableProps) {
   const prefersReduced = usePrefersReducedMotion();
   const [sortKey, setSortKey] = useState<SortKey>('date');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
@@ -84,6 +90,47 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
 
   const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD, local
 
+  const belowCostCount = sorted.filter(d => isBelowCostFloor(d.average_rate, roomCost)).length;
+
+  // Exports the rows as shown, in the order they are sorted on screen.
+  const exportCsv = () => {
+    const money = (n: number) => n.toFixed(2);
+    const headers = ['Date', 'Revenue (R)', 'Rooms Sold', 'Occupancy (%)', 'ADR (R)'];
+    if (dailyTarget > 0) headers.push('Daily Target (R)', 'Target Progress (%)');
+    if (roomCost > 0) headers.push('Room Cost (R)', 'Rate Below Room Cost');
+    const line = (d: DailyRecord) => {
+      const row: (string | number)[] = [
+        d.date.slice(0, 10),
+        money(d.revenue),
+        d.rooms_sold ?? '',
+        (d.occupancy ?? 0) > 0 ? ((d.occupancy as number) * 100).toFixed(2) : '',
+        (d.average_rate ?? 0) > 0 ? money(d.average_rate as number) : '',
+      ];
+      if (dailyTarget > 0) row.push(money(dailyTarget), ((d.revenue / dailyTarget) * 100).toFixed(2));
+      if (roomCost > 0) row.push(money(roomCost), isBelowCostFloor(d.average_rate, roomCost) ? 'Yes' : 'No');
+      return row;
+    };
+    const totals: (string | number)[] = [
+      'Total / Avg',
+      money(totalRevenue),
+      totalRoomsSold,
+      avgOccupancy > 0 ? (avgOccupancy * 100).toFixed(2) : '',
+      avgRate > 0 ? money(avgRate) : '',
+    ];
+    downloadCsv(`${exportName}.csv`, toCsv(headers, [...sorted.map(line), totals]));
+  };
+
+  const BelowCost = ({ rate }: { rate: number | null }) =>
+    isBelowCostFloor(rate, roomCost) ? (
+      <span
+        className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-destructive bg-destructive/15 px-1.5 py-0.5 rounded whitespace-nowrap"
+        title={`Below the room cost of ${formatCurrency(roomCost)}`}
+      >
+        <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+        Below cost
+      </span>
+    ) : null;
+
   const stickyHead = 'sticky top-0 z-20 bg-sidebar text-sidebar-foreground';
   const tableFoot = 'bg-secondary border-t-2 border-border';
 
@@ -113,14 +160,24 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
 
   return (
     <Card className={cn(variant === 'forecast' && 'border-dashed border-muted-foreground/30 bg-muted/20')}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+      <CardHeader className="flex flex-row items-start justify-between gap-3 flex-wrap space-y-0">
+        <CardTitle className="flex items-center gap-2 flex-wrap">
           {icon || <CalendarDays className="w-5 h-5 text-primary" />}
           {title}
           {variant === 'forecast' && (
             <span className="text-xs font-normal text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Projected</span>
           )}
+          {belowCostCount > 0 && (
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-destructive bg-destructive/10 border border-destructive/30 px-2 py-0.5 rounded-full">
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+              {belowCostCount} {belowCostCount === 1 ? 'day' : 'days'} below room cost ({formatCurrency(roomCost)})
+            </span>
+          )}
         </CardTitle>
+        <Button type="button" variant="outline" size="sm" onClick={exportCsv} className="gap-2">
+          <Download className="w-4 h-4" />
+          Export CSV
+        </Button>
       </CardHeader>
       <CardContent>
         {/* ---------- Mobile: stacked cards ---------- */}
@@ -206,9 +263,10 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
                     </div>
                     <div>
                       <div className="text-[10px] uppercase tracking-wide text-muted-foreground">ADR</div>
-                      <div className="text-sm tabular-nums">
+                      <div className={cn('text-sm tabular-nums', isBelowCostFloor(d.average_rate, roomCost) && 'text-destructive font-semibold')}>
                         {(d.average_rate ?? 0) > 0 ? formatCurrency(d.average_rate!) : '—'}
                       </div>
+                      <BelowCost rate={d.average_rate} />
                     </div>
                   </div>
 
@@ -322,8 +380,11 @@ export default function DailyDataTable({ data, dailyTarget = 0, title = 'Daily B
                     <TableCell className="text-right">
                       {occ != null ? formatPercent(occ) : '—'}
                     </TableCell>
-                    <TableCell className="text-right">
-                      {(d.average_rate ?? 0) > 0 ? formatCurrency(d.average_rate!) : '—'}
+                    <TableCell className={cn('text-right', isBelowCostFloor(d.average_rate, roomCost) && 'text-destructive font-semibold')}>
+                      <span className="inline-flex items-center justify-end gap-2 flex-wrap">
+                        <BelowCost rate={d.average_rate} />
+                        {(d.average_rate ?? 0) > 0 ? formatCurrency(d.average_rate!) : '—'}
+                      </span>
                     </TableCell>
                     {dailyTarget > 0 && (
                       <TableCell>
