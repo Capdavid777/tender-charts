@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 
 export type UserRole = 'admin' | 'viewer';
@@ -20,30 +21,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Listen for auth state changes FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      if (session?.user) {
-        setIsAuthenticated(true);
-        const appRole = (session.user.app_metadata?.app_role as UserRole) || 'viewer';
-        setRole(appRole);
-      } else {
+    let cancelled = false;
+
+    // A session only counts when it was created after the current password was
+    // set: the backend returns no role for older sessions, so sign those out.
+    const applySession = async (session: Session | null) => {
+      if (!session?.user) {
+        if (cancelled) return;
         setIsAuthenticated(false);
         setRole(null);
+        setIsLoading(false);
+        return;
       }
+
+      const { data, error } = await supabase.rpc('current_app_role');
+      if (cancelled) return;
+
+      if (!error && !data) {
+        await supabase.auth.signOut({ scope: 'local' });
+        if (cancelled) return;
+        setIsAuthenticated(false);
+        setRole(null);
+        setIsLoading(false);
+        return;
+      }
+
+      const claimRole = (session.user.app_metadata?.app_role as UserRole) || 'viewer';
+      setIsAuthenticated(true);
+      setRole(data === 'admin' || data === 'viewer' ? data : claimRole);
       setIsLoading(false);
+    };
+
+    // Deferred: calling the backend inside the auth callback can deadlock it.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setTimeout(() => { void applySession(session); }, 0);
     });
 
-    // Then check existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        setIsAuthenticated(true);
-        const appRole = (session.user.app_metadata?.app_role as UserRole) || 'viewer';
-        setRole(appRole);
-      }
-      setIsLoading(false);
-    });
+    supabase.auth.getSession().then(({ data: { session } }) => applySession(session));
 
-    return () => subscription.unsubscribe();
+    return () => {
+      cancelled = true;
+      subscription.unsubscribe();
+    };
   }, []);
 
   const login = async (password: string): Promise<boolean> => {
@@ -67,6 +86,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return false;
       }
 
+      setRole(data.role === 'admin' ? 'admin' : 'viewer');
+      setIsAuthenticated(true);
       return true;
     } catch {
       return false;

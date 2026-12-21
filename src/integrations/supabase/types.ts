@@ -504,6 +504,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      current_app_role: { Args: Record<PropertyKey, never>; Returns: string }
       delete_email: {
         Args: { message_id: number; queue_name: string }
         Returns: boolean

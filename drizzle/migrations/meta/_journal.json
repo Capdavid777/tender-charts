@@ -15,6 +15,13 @@
       "when": 1797838592539,
       "tag": "0001_add_out_of_service_nights_to_monthly_targets",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797840100586,
+      "tag": "0002_revoke_sessions_on_password_change",
+      "breakpoints": true
     }
   ]
 }
