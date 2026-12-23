@@ -15,7 +15,7 @@ import {
   Clock,
   RefreshCw
 } from 'lucide-react';
-import rsLogo from '@/assets/rs-logo.png';
+import RSLogo from '@/components/RSLogo';
 import WhatsNewBell from '@/components/WhatsNewBell';
 import ThemeToggle from '@/components/ThemeToggle';
 import { preloadRoute } from '@/lib/routePreload';
@@ -136,8 +136,6 @@ export default function DashboardLayout({ children, lastUpdated }: DashboardLayo
   const location = useLocation();
   const navigate = useNavigate();
   const { logout, isAdmin } = useAuth();
-  const [logoErrored, setLogoErrored] = useState(false);
-
   const handleLogout = () => {
     logout();
     navigate('/');
@@ -179,20 +177,7 @@ export default function DashboardLayout({ children, lastUpdated }: DashboardLayo
             {/* Logo */}
             <div className="flex items-center gap-3 min-w-0 shrink-0">
               <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-muted ring-1 ring-border">
-                {logoErrored ? (
-                  <span className="text-xs font-semibold text-foreground">RS</span>
-                ) : (
-                  <img
-                    src={rsLogo}
-                    alt="Reserved Suites logo"
-                    className="h-10 w-10 object-contain"
-                    width={40}
-                    height={40}
-                    loading="eager"
-                    decoding="async"
-                    onError={() => setLogoErrored(true)}
-                  />
-                )}
+                <RSLogo size={40} className="h-10 w-10" />
               </div>
               <div className="min-w-0">
                 <h1 className="font-semibold text-foreground whitespace-nowrap text-sm lg:text-base">Reserved Suites</h1>

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import DOMPurify from 'dompurify';
 import { ArrowLeft, Printer } from 'lucide-react';
-import rsLogo from '@/assets/rs-logo.png';
+import RSLogo from '@/components/RSLogo';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import MonthSelector from '@/components/MonthSelector';
@@ -127,7 +127,7 @@ export default function ExecutivePack() {
               {monthLabel}{inProgress ? ' — month to date' : ''} · Prepared {new Date().toLocaleDateString('en-ZA', { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           </div>
-          <img src={rsLogo} alt="Reserved Suites logo" className="h-14 w-auto shrink-0" />
+          <RSLogo size={56} rounded={false} className="h-14 w-14" />
         </header>
 
         {failed ? (
